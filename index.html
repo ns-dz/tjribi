@@ -1,0 +1,2854 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <meta name="theme-color" content="#1a1a2e">
+    <title>نظام كراء العتاد - تسعير بالساعة الكاملة</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-black: #0a0a0a;
+            --secondary-black: #1a1a2e;
+            --dark-gray: #16213e;
+            --medium-gray: #2d2d44;
+            --light-gray: #3d3d5c;
+            --cool-green: #00b894;
+            --dark-green: #00695c;
+            --light-green: #55efc4;
+            --white: #ffffff;
+            --cream: #f0f0f0;
+            --success-green: #00b894;
+            --danger-red: #d63031;
+            --warning-orange: #fdcb6e;
+            --info-blue: #0984e3;
+            --banned-red: #c0392b;
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            --shadow-hover: 0 12px 48px rgba(0, 184, 148, 0.15);
+            --border-radius: 12px;
+            --bg-color: #0a0a0a;
+            --card-bg: #1a1a2e;
+            --text-color: #e0e0e0;
+            --border-color: #2d2d44;
+            --sidebar-bg: linear-gradient(145deg, #0a0a0a, #1a1a2e);
+            --gradient-card: linear-gradient(145deg, #1a1a2e, #0a0a0a);
+            --font-family: 'Segoe UI', 'Tahoma', Geneva, Verdana, sans-serif;
+            --table-header-bg: #0a0a0a;
+        }
+
+        [data-theme="light"] {
+            --primary-black: #ffffff;
+            --secondary-black: #f5f5f5;
+            --dark-gray: #e8e8e8;
+            --medium-gray: #d0d0d0;
+            --light-gray: #b8b8b8;
+            --white: #ffffff;
+            --cream: #f8f9fa;
+            --bg-color: #f0f4f8;
+            --card-bg: #ffffff;
+            --text-color: #1a1a2e;
+            --border-color: #e0e0e0;
+            --sidebar-bg: linear-gradient(145deg, #ffffff, #f0f4f8);
+            --gradient-card: linear-gradient(145deg, #ffffff, #f8f9fa);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+            --shadow-hover: 0 12px 48px rgba(0, 184, 148, 0.15);
+            --table-header-bg: #1a1a2e;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background: var(--bg-color);
+            color: var(--text-color);
+            overflow-x: hidden;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* ========== شاشة انتهاء الوقت ========== */
+        #timeoutScreen {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 9999;
+            background: #ffffff;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        #timeoutScreen .icon {
+            font-size: 80px;
+            color: #d63031;
+            margin-bottom: 20px;
+            animation: pulseIcon 1.5s ease-in-out infinite;
+        }
+
+        #timeoutScreen h1 {
+            font-size: 48px;
+            color: #0a0a0a;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        #timeoutScreen p {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 30px;
+        }
+
+        #timeoutScreen .sub-text {
+            font-size: 16px;
+            color: #666;
+        }
+
+        @keyframes pulseIcon {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+
+        .timer-badge {
+            background: rgba(0, 184, 148, 0.15);
+            border: 1px solid rgba(0, 184, 148, 0.3);
+            border-radius: 20px;
+            padding: 4px 14px;
+            font-size: 12px;
+            color: var(--cool-green);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
+        }
+
+        .timer-badge .time-remaining {
+            color: var(--light-green);
+            font-size: 14px;
+        }
+
+        .timer-warning {
+            border-color: var(--warning-orange);
+            color: var(--warning-orange);
+        }
+
+        .timer-warning .time-remaining {
+            color: var(--warning-orange);
+        }
+
+        .timer-danger {
+            border-color: var(--danger-red);
+            color: var(--danger-red);
+            animation: timerPulse 1s ease-in-out infinite;
+        }
+
+        .timer-danger .time-remaining {
+            color: var(--danger-red);
+        }
+
+        @keyframes timerPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .bg-pattern {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: -1;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(0, 184, 148, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 80% 50%, rgba(0, 184, 148, 0.02) 0%, transparent 50%);
+        }
+
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+
+        .sidebar {
+            width: 260px;
+            background: var(--sidebar-bg);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 100;
+            box-shadow: 4px 0 30px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            border-left: 1px solid rgba(0, 184, 148, 0.1);
+        }
+
+        .sidebar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .sidebar::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+        }
+        .sidebar::-webkit-scrollbar-thumb {
+            background: var(--cool-green);
+            border-radius: 10px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 20px 20px;
+            border-bottom: 2px solid rgba(0, 184, 148, 0.15);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .logo:hover {
+            background: rgba(0, 184, 148, 0.05);
+        }
+
+        .logo i {
+            font-size: 30px;
+            color: var(--cool-green);
+        }
+
+        .logo h2 {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--cool-green), var(--light-green));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-menu {
+            padding: 15px 0;
+            flex: 1;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px;
+            margin: 3px 10px;
+            border-radius: 10px;
+            color: rgba(255, 255, 255, 0.6);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            font-size: 14px;
+            position: relative;
+        }
+
+        .nav-item::before {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%) scaleY(0);
+            width: 3px;
+            height: 50%;
+            background: var(--cool-green);
+            border-radius: 0 4px 4px 0;
+            transition: all 0.3s ease;
+        }
+
+        .nav-item:hover::before,
+        .nav-item.active::before {
+            transform: translateY(-50%) scaleY(1);
+        }
+
+        .nav-item:hover {
+            background: rgba(0, 184, 148, 0.08);
+            color: var(--white);
+            transform: translateX(-3px);
+        }
+
+        .nav-item.active {
+            background: rgba(0, 184, 148, 0.12);
+            color: var(--white);
+        }
+
+        .nav-item i {
+            width: 20px;
+            font-size: 16px;
+            color: var(--cool-green);
+        }
+
+        .nav-item .notification-badge {
+            position: absolute;
+            left: 20px;
+            background: var(--danger-red);
+            color: white;
+            border-radius: 50%;
+            padding: 1px 7px;
+            font-size: 10px;
+            min-width: 18px;
+            text-align: center;
+        }
+
+        .main-content {
+            flex: 1;
+            margin-right: 260px;
+            padding: 20px 25px;
+        }
+
+        .main-header {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow);
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 12px;
+            border: 1px solid rgba(0, 184, 148, 0.06);
+            transition: all 0.3s ease;
+        }
+
+        .main-header:hover {
+            box-shadow: var(--shadow-hover);
+        }
+
+        .date-time {
+            display: flex;
+            gap: 15px;
+            font-size: 13px;
+            direction: ltr;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .date-time > div {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 8px;
+            background: rgba(0, 184, 148, 0.06);
+            border: 1px solid rgba(0, 184, 148, 0.1);
+        }
+
+        .date-time i {
+            color: var(--cool-green);
+            font-size: 14px;
+        }
+
+        .current-time {
+            font-weight: bold;
+            color: var(--cool-green);
+            font-size: 16px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .status-online {
+            background: var(--cool-green);
+            color: white;
+        }
+
+        .status-offline {
+            background: var(--warning-orange);
+            color: var(--primary-black);
+        }
+
+        .btn-icon {
+            background: rgba(0, 184, 148, 0.06);
+            border: 1px solid rgba(0, 184, 148, 0.1);
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: var(--text-color);
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-icon:hover {
+            background: var(--cool-green);
+            color: var(--white);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 184, 148, 0.3);
+        }
+
+        .theme-toggle {
+            background: rgba(0, 184, 148, 0.06);
+            border: 1px solid rgba(0, 184, 148, 0.1);
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            color: var(--text-color);
+            transition: all 0.3s ease;
+        }
+
+        .theme-toggle:hover {
+            background: var(--cool-green);
+            color: var(--white);
+            transform: translateY(-2px);
+        }
+
+        .page {
+            display: none;
+            animation: fadeInUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .page-title {
+            font-size: clamp(20px, 3vw, 28px);
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: var(--text-color);
+            position: relative;
+            padding-right: 16px;
+        }
+
+        .page-title::before {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 4px;
+            height: 70%;
+            background: linear-gradient(180deg, var(--cool-green), var(--dark-green));
+            border-radius: 4px;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 16px;
+        }
+
+        .stat-card {
+            background: var(--gradient-card);
+            border-radius: var(--border-radius);
+            padding: 16px 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: var(--shadow);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            color: var(--text-color);
+            border: 1px solid rgba(0, 184, 148, 0.06);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--cool-green), var(--dark-green));
+            transform: scaleX(0);
+            transform-origin: right;
+            transition: transform 0.4s ease;
+        }
+
+        .stat-card:hover::after {
+            transform: scaleX(1);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-hover);
+            border-color: rgba(0, 184, 148, 0.2);
+        }
+
+        .stat-card i {
+            font-size: 28px;
+            color: var(--cool-green);
+            padding: 10px;
+            border-radius: 12px;
+            background: rgba(0, 184, 148, 0.06);
+            transition: all 0.3s ease;
+            min-width: 48px;
+            text-align: center;
+        }
+
+        .stat-card:hover i {
+            transform: scale(1.05);
+            background: var(--cool-green);
+            color: var(--white);
+        }
+
+        .stat-info h3 {
+            font-size: clamp(18px, 2.5vw, 26px);
+            font-weight: 700;
+            color: var(--cool-green);
+        }
+
+        .stat-info p {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.5);
+            margin-top: 2px;
+        }
+
+        [data-theme="light"] .stat-info p {
+            color: #666;
+        }
+
+        .search-filter-bar {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 14px 18px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(0, 184, 148, 0.06);
+            transition: all 0.3s ease;
+        }
+
+        .search-box {
+            flex: 1;
+            position: relative;
+            min-width: 180px;
+        }
+
+        .search-box i {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--cool-green);
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 10px 38px 10px 16px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 13px;
+            background: var(--bg-color);
+            color: var(--text-color);
+            transition: all 0.3s ease;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--cool-green);
+            box-shadow: 0 0 0 3px rgba(0, 184, 148, 0.1);
+        }
+
+        .filter-buttons {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 6px 14px;
+            border: 2px solid var(--border-color);
+            background: var(--bg-color);
+            color: var(--text-color);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .filter-btn:hover {
+            border-color: var(--cool-green);
+            background: rgba(0, 184, 148, 0.06);
+        }
+
+        .filter-btn.active {
+            background: var(--cool-green);
+            color: var(--white);
+            border-color: var(--cool-green);
+            box-shadow: 0 4px 15px rgba(0, 184, 148, 0.3);
+        }
+
+        .table-container {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            overflow-x: auto;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(0, 184, 148, 0.06);
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 800px;
+            font-size: 13px;
+        }
+
+        .data-table thead {
+            background: var(--table-header-bg);
+            color: var(--white);
+        }
+
+        [data-theme="light"] .data-table thead {
+            background: var(--secondary-black);
+            color: white;
+        }
+
+        .data-table thead th {
+            padding: 12px 14px;
+            font-weight: 600;
+            font-size: 12px;
+            letter-spacing: 0.3px;
+            text-align: right;
+            white-space: nowrap;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            border-bottom: 2px solid var(--cool-green);
+        }
+
+        .data-table th i {
+            margin-right: 4px;
+            opacity: 0.7;
+            font-size: 11px;
+        }
+
+        .data-table td {
+            padding: 11px 14px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 13px;
+            word-break: break-word;
+            vertical-align: middle;
+        }
+
+        .data-table tbody tr {
+            transition: all 0.3s ease;
+        }
+
+        .data-table tbody tr:hover {
+            background: rgba(0, 184, 148, 0.04);
+        }
+
+        .row-banned {
+            background: rgba(214, 48, 49, 0.08) !important;
+            border-right: 3px solid var(--danger-red);
+        }
+
+        .row-active-rental {
+            background: rgba(0, 184, 148, 0.04) !important;
+            border-right: 3px solid var(--cool-green);
+        }
+
+        .text-center {
+            text-align: center;
+            padding: 40px 20px !important;
+            color: rgba(255, 255, 255, 0.3);
+            font-size: 14px;
+        }
+
+        [data-theme="light"] .text-center {
+            color: #999;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .badge-banned {
+            background: var(--danger-red);
+            color: white;
+        }
+
+        .badge-active {
+            background: var(--cool-green);
+            color: white;
+        }
+
+        .badge-returned {
+            background: var(--dark-green);
+            color: white;
+        }
+
+        .badge-renting {
+            background: #e17055;
+            color: white;
+        }
+
+        .badge-pending {
+            background: var(--warning-orange);
+            color: var(--primary-black);
+        }
+
+        .badge-in-progress {
+            background: var(--info-blue);
+            color: white;
+        }
+
+        .badge-completed {
+            background: var(--cool-green);
+            color: white;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--cool-green), var(--dark-green));
+            color: var(--white);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 4px 15px rgba(0, 184, 148, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 184, 148, 0.4);
+        }
+
+        .btn-secondary {
+            background: var(--border-color);
+            color: var(--text-color);
+            border: 2px solid var(--border-color);
+            padding: 8px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--cool-green);
+            background: var(--cool-green);
+            color: var(--white);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger-red), #8B0000);
+            color: white;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(214, 48, 49, 0.3);
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-small {
+            padding: 4px 10px;
+            font-size: 11px;
+            margin: 0 2px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .btn-small:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-return {
+            background: var(--cool-green);
+            color: white;
+        }
+
+        .btn-ban {
+            background: var(--warning-orange);
+            color: var(--primary-black);
+        }
+
+        .btn-edit {
+            background: var(--info-blue);
+            color: white;
+        }
+
+        .btn-delete {
+            background: var(--danger-red);
+            color: white;
+        }
+
+        .btn-print {
+            background: var(--medium-gray);
+            color: white;
+        }
+
+        .btn-maintenance-complete {
+            background: var(--success-green);
+            color: white;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .duration-timer {
+            font-size: 12px;
+            color: var(--cool-green);
+            font-weight: 600;
+            direction: ltr;
+            text-align: center;
+            padding: 2px 10px;
+            background: rgba(0, 184, 148, 0.06);
+            border-radius: 6px;
+            display: inline-block;
+            white-space: nowrap;
+        }
+
+        .price-highlight {
+            color: var(--cool-green);
+            font-weight: 700;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(6px);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            color: var(--text-color);
+            margin: 5% auto;
+            width: 92%;
+            max-width: 750px;
+            border-radius: var(--border-radius);
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            animation: slideDown 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(0, 184, 148, 0.08);
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-40px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .modal-content.small {
+            max-width: 450px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 22px;
+            border-bottom: 2px solid var(--border-color);
+            background: rgba(0, 184, 148, 0.04);
+        }
+
+        .modal-header h2 {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--cool-green);
+        }
+
+        .modal-header .close,
+        .modal-header .close-return,
+        .modal-header .close-ban,
+        .modal-header .close-name,
+        .modal-header .close-maintenance {
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+            transition: all 0.3s ease;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+
+        .modal-header .close:hover,
+        .modal-header .close-return:hover,
+        .modal-header .close-ban:hover,
+        .modal-header .close-name:hover,
+        .modal-header .close-maintenance:hover {
+            background: rgba(214, 48, 49, 0.1);
+            color: var(--danger-red);
+            transform: rotate(90deg);
+        }
+
+        #contractForm, #maintenanceForm {
+            padding: 20px 25px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            font-size: 13px;
+            color: var(--text-color);
+        }
+
+        .form-group label .required {
+            color: var(--danger-red);
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 14px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 13px;
+            background: var(--bg-color);
+            color: var(--text-color);
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--cool-green);
+            box-shadow: 0 0 0 3px rgba(0, 184, 148, 0.1);
+        }
+
+        .form-group input[readonly] {
+            background: rgba(0, 184, 148, 0.04);
+            cursor: not-allowed;
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+            padding-top: 18px;
+            border-top: 2px solid var(--border-color);
+            flex-wrap: wrap;
+        }
+
+        /* ========== إحصائيات الصيانة ========== */
+        .maintenance-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .maintenance-stat-card {
+            background: var(--gradient-card);
+            border-radius: var(--border-radius);
+            padding: 14px;
+            text-align: center;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(0, 184, 148, 0.06);
+            transition: all 0.3s ease;
+        }
+
+        .maintenance-stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .maintenance-stat-card i {
+            font-size: 28px;
+            color: var(--cool-green);
+            margin-bottom: 6px;
+        }
+
+        .maintenance-stat-card h3 {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--cool-green);
+        }
+
+        .maintenance-stat-card p {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        [data-theme="light"] .maintenance-stat-card p {
+            color: #666;
+        }
+
+        .price-breakdown {
+            margin-top: 10px;
+            padding: 10px 14px;
+            background: rgba(0, 184, 148, 0.03);
+            border-radius: 6px;
+            font-size: 12px;
+            border-right: 2px solid var(--cool-green);
+        }
+
+        .price-breakdown .best-price {
+            color: var(--light-green);
+            font-weight: 700;
+        }
+
+        #toastContainer {
+            position: fixed;
+            bottom: 25px;
+            left: 25px;
+            z-index: 1100;
+        }
+
+        .toast {
+            background: var(--card-bg);
+            color: var(--text-color);
+            padding: 12px 20px;
+            margin-top: 10px;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: slideInRight 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border-right: 4px solid var(--cool-green);
+            font-size: 13px;
+            font-weight: 500;
+            max-width: 90vw;
+        }
+
+        .toast.error {
+            border-right-color: var(--danger-red);
+        }
+
+        .toast.warning {
+            border-right-color: var(--warning-orange);
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(60px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .notifications-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .notification-item {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 15px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow);
+            border-right: 4px solid;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .notification-item:hover {
+            transform: translateX(-3px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .notification-item.warning {
+            border-right-color: var(--warning-orange);
+        }
+
+        .notification-item.danger {
+            border-right-color: var(--danger-red);
+        }
+
+        .notification-item.info {
+            border-right-color: var(--info-blue);
+        }
+
+        .notification-item.success {
+            border-right-color: var(--cool-green);
+        }
+
+        .notification-content h4 {
+            font-size: 15px;
+            margin-bottom: 3px;
+        }
+
+        .notification-content p {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 12px;
+        }
+
+        [data-theme="light"] .notification-content p {
+            color: #666;
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-color);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--cool-green);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--dark-green);
+        }
+
+        @media (max-width: 992px) {
+            .main-content {
+                padding: 15px 18px;
+            }
+            .data-table {
+                min-width: 700px;
+                font-size: 12px;
+            }
+            .stats-grid {
+                grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+                gap: 14px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 60px;
+            }
+            .sidebar .logo h2 {
+                display: none;
+            }
+            .sidebar .nav-item span {
+                display: none;
+            }
+            .sidebar .nav-item {
+                justify-content: center;
+                padding: 12px 8px;
+                margin: 3px 5px;
+            }
+            .sidebar .nav-item .notification-badge {
+                left: 5px;
+                top: 5px;
+                font-size: 9px;
+                padding: 1px 5px;
+                min-width: 16px;
+            }
+            .main-content {
+                margin-right: 60px;
+                padding: 12px 14px;
+            }
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            .date-time {
+                flex-direction: column;
+                gap: 6px;
+                width: 100%;
+            }
+            .date-time > div {
+                justify-content: center;
+                padding: 5px 10px;
+                font-size: 12px;
+            }
+            .main-header {
+                flex-direction: column;
+                align-items: stretch;
+                padding: 12px 16px;
+            }
+            .header-actions {
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+            .stats-grid {
+                grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+                gap: 10px;
+            }
+            .stat-card {
+                padding: 12px;
+                flex-direction: column;
+                text-align: center;
+                gap: 8px;
+            }
+            .stat-card i {
+                font-size: 22px;
+                min-width: 40px;
+                padding: 8px;
+            }
+            .stat-info h3 {
+                font-size: 16px;
+            }
+            .search-filter-bar {
+                flex-direction: column;
+                padding: 12px 14px;
+            }
+            .filter-buttons {
+                justify-content: center;
+            }
+            .filter-btn {
+                padding: 5px 12px;
+                font-size: 11px;
+            }
+            .data-table {
+                min-width: 550px;
+                font-size: 11px;
+            }
+            .data-table th, .data-table td {
+                padding: 8px 10px;
+                font-size: 11px;
+            }
+            .page-title {
+                font-size: 18px;
+            }
+            .modal-content {
+                margin: 10% auto;
+                width: 95%;
+            }
+            #contractForm, #maintenanceForm {
+                padding: 15px 18px;
+            }
+            .form-actions {
+                flex-direction: column;
+            }
+            .form-actions button {
+                width: 100%;
+                justify-content: center;
+            }
+            .btn-small {
+                padding: 3px 7px;
+                font-size: 10px;
+            }
+            .action-buttons {
+                gap: 3px;
+            }
+            .maintenance-stats-grid {
+                grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+                gap: 10px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .main-content {
+                padding: 8px 10px;
+                margin-right: 55px;
+            }
+            .sidebar {
+                width: 55px;
+            }
+            .sidebar .logo {
+                padding: 12px 8px;
+            }
+            .sidebar .logo i {
+                font-size: 22px;
+            }
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+            .stat-card {
+                padding: 10px;
+                flex-direction: row;
+                gap: 8px;
+            }
+            .stat-card i {
+                font-size: 18px;
+                min-width: 35px;
+                padding: 6px;
+            }
+            .stat-info h3 {
+                font-size: 14px;
+            }
+            .stat-info p {
+                font-size: 10px;
+            }
+            .data-table {
+                min-width: 450px;
+                font-size: 10px;
+            }
+            .data-table th, .data-table td {
+                padding: 6px 8px;
+                font-size: 10px;
+            }
+            .btn-primary {
+                padding: 8px 14px;
+                font-size: 12px;
+            }
+            .btn-icon {
+                padding: 6px 10px;
+                font-size: 11px;
+            }
+            .modal-header h2 {
+                font-size: 17px;
+            }
+            .form-group label {
+                font-size: 12px;
+            }
+            .form-group input,
+            .form-group select {
+                padding: 8px 12px;
+                font-size: 12px;
+            }
+            .maintenance-stats-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+            #toastContainer {
+                bottom: 10px;
+                left: 10px;
+                right: 10px;
+            }
+            .toast {
+                padding: 10px 14px;
+                font-size: 12px;
+            }
+        }
+
+        @media print {
+            .sidebar, .main-header, .filter-buttons, .search-box, .btn-primary, .btn-icon, .form-actions, .theme-toggle, .action-buttons {
+                display: none !important;
+            }
+            .main-content {
+                margin: 0;
+                padding: 0;
+            }
+            .table-container {
+                box-shadow: none !important;
+                border: 1px solid #ddd;
+            }
+            .data-table thead {
+                background: #1a1a2e !important;
+                color: white !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- ========== شاشة انتهاء الوقت ========== -->
+    <div id="timeoutScreen">
+        <div class="icon">
+            <i class="fas fa-hourglass-end"></i>
+        </div>
+        <h1>⏰ انتهى الوقت</h1>
+        <p>لقد انتهت المدة المحددة لتشغيل البرنامج (15 ساعة)</p>
+        <div class="sub-text">يرجى إعادة تشغيل البرنامج للاستمرار</div>
+    </div>
+
+    <div class="bg-pattern"></div>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="logo" id="changeAppNameBtn">
+                <i class="fas fa-tools"></i>
+                <h2 id="appName">كراء العتاد</h2>
+            </div>
+            <nav class="nav-menu">
+                <div class="nav-item active" data-page="dashboard">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>لوحة التحكم</span>
+                </div>
+                <div class="nav-item" data-page="clients">
+                    <i class="fas fa-users"></i>
+                    <span>عقود الكراء</span>
+                </div>
+                <div class="nav-item" data-page="equipment">
+                    <i class="fas fa-toolbox"></i>
+                    <span>المعدات</span>
+                </div>
+                <div class="nav-item" data-page="maintenance">
+                    <i class="fas fa-wrench"></i>
+                    <span>صيانة العتاد</span>
+                    <span class="notification-badge" id="maintenanceBadge">0</span>
+                </div>
+                <div class="nav-item" data-page="notifications">
+                    <i class="fas fa-bell"></i>
+                    <span>الإشعارات</span>
+                    <span class="notification-badge" id="notificationBadge">0</span>
+                </div>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="main-header">
+                <div class="date-time">
+                    <div class="current-date" id="currentDate"></div>
+                    <div class="current-time" id="currentTime"></div>
+                    <div class="current-day" id="currentDay"></div>
+                    <span class="timer-badge" id="timerBadge">
+                        <i class="fas fa-clock"></i>
+                        الوقت المتبقي: <span class="time-remaining" id="timeRemaining">15:00:00</span>
+                    </span>
+                </div>
+                <div class="header-actions">
+                    <div id="onlineStatus" class="status-badge status-online"><i class="fas fa-wifi"></i> <span>Online</span></div>
+                    <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button>
+                    <button class="btn-icon" id="exportExcelBtn"><i class="fas fa-file-excel"></i> Excel</button>
+                    <button class="btn-icon" id="printBtn"><i class="fas fa-print"></i> طباعة</button>
+                </div>
+            </header>
+
+            <div id="dashboard" class="page active">
+                <h1 class="page-title">لوحة التحكم</h1>
+                <div class="stats-grid">
+                    <div class="stat-card"><i class="fas fa-users"></i><div class="stat-info"><h3 id="totalClients">0</h3><p>عدد الزبائن</p></div></div>
+                    <div class="stat-card"><i class="fas fa-ban"></i><div class="stat-info"><h3 id="bannedClients">0</h3><p>المحظورين</p></div></div>
+                    <div class="stat-card"><i class="fas fa-tools"></i><div class="stat-info"><h3 id="activeRentals">0</h3><p>إيجارات نشطة</p></div></div>
+                    <div class="stat-card"><i class="fas fa-clock"></i><div class="stat-info"><h3 id="totalHours">0</h3><p>ساعات الكراء</p></div></div>
+                    <div class="stat-card"><i class="fas fa-money-bill-wave"></i><div class="stat-info"><h3 id="totalRevenue">0</h3><p>إجمالي الإيرادات</p></div></div>
+                    <div class="stat-card"><i class="fas fa-hand-holding-usd"></i><div class="stat-info"><h3 id="totalPrepaid">0</h3><p>إجمالي الدفعات</p></div></div>
+                </div>
+            </div>
+
+            <div id="clients" class="page">
+                <div class="page-header">
+                    <h1 class="page-title">عقود الكراء</h1>
+                    <button class="btn-primary" id="addContractBtn"><i class="fas fa-plus"></i> عقد جديد</button>
+                </div>
+                <div class="search-filter-bar">
+                    <div class="search-box"><i class="fas fa-search"></i><input type="text" id="searchInput" placeholder="بحث بالاسم أو رقم الهاتف..."></div>
+                    <div class="filter-buttons">
+                        <button class="filter-btn active" data-filter="all">الكل</button>
+                        <button class="filter-btn" data-filter="active">نشطة</button>
+                        <button class="filter-btn" data-filter="returned">مرجعة</button>
+                        <button class="filter-btn" data-filter="banned">محظورين</button>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table class="data-table" id="contractsTable">
+                        <thead>
+                            <tr>
+                                <th>الزبون</th>
+                                <th>الهاتف</th>
+                                <th>المعدات</th>
+                                <th>الكمية</th>
+                                <th>سعر الساعة</th>
+                                <th>المدة</th>
+                                <th>المبلغ</th>
+                                <th>الحالة</th>
+                                <th>الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="contractsTableBody">
+                            <tr>
+                                <td colspan="9" class="text-center">لا توجد عقود</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="equipment" class="page">
+                <div class="page-header">
+                    <h1 class="page-title">المعدات</h1>
+                    <button class="btn-primary" id="addEquipmentBtn"><i class="fas fa-plus"></i> معدة جديدة</button>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>المعدة</th>
+                                <th>الكمية</th>
+                                <th>المتوفرة</th>
+                                <th>المؤجرة</th>
+                                <th>سعر الساعة (دج)</th>
+                                <th>الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="equipmentTableBody">
+                            <tr>
+                                <td colspan="6" class="text-center">لا توجد معدات</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ========== صفحة صيانة العتاد ========== -->
+            <div id="maintenance" class="page">
+                <div class="page-header">
+                    <h1 class="page-title">صيانة العتاد</h1>
+                    <button class="btn-primary" id="addMaintenanceBtn"><i class="fas fa-plus"></i> تسجيل صيانة</button>
+                </div>
+
+                <div class="maintenance-stats-grid">
+                    <div class="maintenance-stat-card">
+                        <i class="fas fa-clock"></i>
+                        <h3 id="pendingCount">0</h3>
+                        <p>قيد الانتظار</p>
+                    </div>
+                    <div class="maintenance-stat-card">
+                        <i class="fas fa-tools"></i>
+                        <h3 id="inProgressCount">0</h3>
+                        <p>قيد التنفيذ</p>
+                    </div>
+                    <div class="maintenance-stat-card">
+                        <i class="fas fa-check-circle"></i>
+                        <h3 id="completedCount">0</h3>
+                        <p>تم الإنجاز</p>
+                    </div>
+                    <div class="maintenance-stat-card">
+                        <i class="fas fa-wrench"></i>
+                        <h3 id="totalMaintenanceCount">0</h3>
+                        <p>إجمالي الصيانة</p>
+                    </div>
+                </div>
+
+                <div class="search-filter-bar">
+                    <div class="search-box"><i class="fas fa-search"></i><input type="text" id="maintenanceSearch" placeholder="بحث بالعتاد أو الوصف..."></div>
+                    <div class="filter-buttons">
+                        <button class="filter-btn active" data-filter="all">الكل</button>
+                        <button class="filter-btn" data-filter="pending">قيد الانتظار</button>
+                        <button class="filter-btn" data-filter="in-progress">قيد التنفيذ</button>
+                        <button class="filter-btn" data-filter="completed">تم الإنجاز</button>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table class="data-table" id="maintenanceTable">
+                        <thead>
+                            <tr>
+                                <th>المعدة</th>
+                                <th>نوع الصيانة</th>
+                                <th>الوصف</th>
+                                <th>تاريخ التسجيل</th>
+                                <th>تاريخ الإنجاز</th>
+                                <th>التكلفة</th>
+                                <th>الحالة</th>
+                                <th>الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="maintenanceTableBody">
+                            <tr>
+                                <td colspan="8" class="text-center">لا توجد سجلات صيانة</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="notifications" class="page">
+                <h1 class="page-title">مركز الإشعارات</h1>
+                <div class="notifications-container" id="notificationsList">
+                    <div class="text-center" style="padding:40px;">لا توجد إشعارات</div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ========== جميع المودالات ========== -->
+    <!-- Modal تغيير اسم البرنامج -->
+    <div id="changeNameModal" class="modal">
+        <div class="modal-content small">
+            <div class="modal-header"><h2>تغيير اسم البرنامج</h2><span class="close-name">&times;</span></div>
+            <div style="padding:20px">
+                <div class="form-group">
+                    <label>الاسم الجديد</label>
+                    <input type="text" id="newAppName" placeholder="أدخل اسم البرنامج الجديد">
+                </div>
+                <div class="form-actions">
+                    <button class="btn-secondary" id="cancelNameBtn">إلغاء</button>
+                    <button class="btn-primary" id="confirmNameBtn">تغيير</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal إضافة عقد جديد -->
+    <div id="contractModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h2 id="modalTitle">عقد كراء جديد</h2><span class="close">&times;</span></div>
+            <form id="contractForm">
+                <input type="hidden" id="contractId">
+                <div class="form-row">
+                    <div class="form-group"><label>الاسم الكامل *</label><input type="text" id="clientName" required placeholder="Ahmed Benali"></div>
+                    <div class="form-group"><label>رقم الهاتف *</label><input type="tel" id="clientPhone" required placeholder="0555123456" dir="ltr"></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>المعدات *</label><select id="equipmentId" required><option value="">اختر المعدات</option></select></div>
+                    <div class="form-group"><label>الكمية *</label><input type="number" id="quantity" min="1" value="1" required></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>تاريخ ووقت الخروج *</label><input type="datetime-local" id="startTime" required></div>
+                    <div class="form-group"><label>تاريخ الإرجاع المتوقع *</label><input type="datetime-local" id="endTime" required></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>المدة</label><input type="text" id="durationDisplay" readonly placeholder="سيتم حسابها تلقائياً"></div>
+                    <div class="form-group"><label>سعر الساعة (دج)</label><input type="text" id="hourlyPriceDisplay" readonly></div>
+                </div>
+                <div class="form-group">
+                    <div class="price-breakdown" id="priceBreakdown">
+                        <span>⏱️ المدة: <strong id="breakdownDuration">-</strong></span>
+                        <span>💰 سعر الساعة: <strong id="breakdownHourlyPrice">-</strong></span>
+                        <span>💰 المبلغ (ساعات كاملة): <strong id="breakdownPrice" class="best-price">-</strong></span>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>الدفع المسبق (دج)</label><input type="number" id="prepaidAmount" min="0" step="100" value="0"></div>
+                    <div class="form-group"><label>المبلغ المتبقي (دج)</label><input type="text" id="remainingAfterPrepaid" readonly></div>
+                </div>
+                <div class="form-actions"><button type="button" class="btn-secondary" id="cancelModalBtn">إلغاء</button><button type="submit" class="btn-primary">حفظ العقد</button></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal إرجاع المعدة -->
+    <div id="returnModal" class="modal">
+        <div class="modal-content small">
+            <div class="modal-header"><h2>تسجيل الإرجاع</h2><span class="close-return">&times;</span></div>
+            <div style="padding:20px">
+                <p id="returnInfo"></p>
+                <p><strong>⏱️ المدة:</strong> <span id="durationElapsed"></span></p>
+                <p><strong>💰 سعر الساعة:</strong> <span id="hourlyRateDisplay"></span></p>
+                <p><strong>💰 المبلغ المستحق:</strong> <span id="amountDue"></span> دج</p>
+                <p><strong>💵 الدفع المسبق:</strong> <span id="prepaidPaid"></span> دج</p>
+                <p><strong>📌 المتبقي:</strong> <span id="remainingToPay"></span> دج</p>
+                <div class="form-actions"><button class="btn-secondary" id="cancelReturnBtn">إلغاء</button><button class="btn-primary" id="confirmReturnBtn">تأكيد الإرجاع</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal تأكيد الحظر -->
+    <div id="banConfirmModal" class="modal">
+        <div class="modal-content small">
+            <div class="modal-header"><h2>تأكيد الحظر</h2><span class="close-ban">&times;</span></div>
+            <div style="padding:20px"><p>هل أنت متأكد من حظر هذا الزبون؟</p><div class="form-actions"><button class="btn-secondary" id="cancelBanBtn">إلغاء</button><button class="btn-danger" id="confirmBanBtn">حظر</button></div></div>
+        </div>
+    </div>
+
+    <!-- Modal صيانة العتاد -->
+    <div id="maintenanceModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h2 id="maintenanceModalTitle">تسجيل صيانة جديدة</h2><span class="close-maintenance">&times;</span></div>
+            <form id="maintenanceForm">
+                <input type="hidden" id="maintenanceId">
+                <div class="form-row">
+                    <div class="form-group"><label>المعدات *</label>
+                        <select id="maintenanceEquipmentId" required>
+                            <option value="">اختر المعدات</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>نوع الصيانة *</label>
+                        <select id="maintenanceType" required>
+                            <option value="صيانة دورية">صيانة دورية</option>
+                            <option value="إصلاح عطل ميكانيكي">إصلاح عطل ميكانيكي</option>
+                            <option value="إصلاح عطل كهربائي">إصلاح عطل كهربائي</option>
+                            <option value="إصلاح عطل هيدروليكي">إصلاح عطل هيدروليكي</option>
+                            <option value="استبدال قطع غيار">استبدال قطع غيار</option>
+                            <option value="فحص فني">فحص فني</option>
+                            <option value="أخرى">أخرى</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group"><label>الوصف *</label><textarea id="maintenanceDescription" rows="3" required placeholder="وصف تفصيلي للصيانة..."></textarea></div>
+                <div class="form-row">
+                    <div class="form-group"><label>الحالة *</label>
+                        <select id="maintenanceStatus" required>
+                            <option value="pending">قيد الانتظار</option>
+                            <option value="in-progress">قيد التنفيذ</option>
+                            <option value="completed">تم الإنجاز</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>تاريخ الإنجاز</label><input type="date" id="maintenanceCompletedDate"></div>
+                </div>
+                <div class="form-group"><label>تكلفة الصيانة (دج)</label><input type="number" id="maintenanceCost" min="0" step="100" value="0"></div>
+                <div class="form-actions"><button type="button" class="btn-secondary" id="cancelMaintenanceBtn">إلغاء</button><button type="submit" class="btn-primary">حفظ</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toastContainer"></div>
+
+    <script>
+        // ==================== نظام المؤقت (15 ساعة) ====================
+        let timeLeft = 54000;
+        let timerInterval = null;
+        let isTimeUp = false;
+
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            timeLeft = 54000;
+            isTimeUp = false;
+            updateTimerDisplay();
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    isTimeUp = true;
+                    showTimeoutScreen();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const hours = Math.floor(timeLeft / 3600);
+            const minutes = Math.floor((timeLeft % 3600) / 60);
+            const seconds = timeLeft % 60;
+            const display = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            
+            const timeRemaining = document.getElementById('timeRemaining');
+            const timerBadge = document.getElementById('timerBadge');
+            
+            if (timeRemaining) {
+                timeRemaining.textContent = display;
+            }
+            
+            if (timerBadge) {
+                timerBadge.classList.remove('timer-warning', 'timer-danger');
+                if (timeLeft <= 300) {
+                    timerBadge.classList.add('timer-danger');
+                } else if (timeLeft <= 600) {
+                    timerBadge.classList.add('timer-warning');
+                }
+            }
+        }
+
+        function showTimeoutScreen() {
+            const screen = document.getElementById('timeoutScreen');
+            if (screen) {
+                screen.style.display = 'flex';
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+                const appContainer = document.querySelector('.app-container');
+                if (appContainer) {
+                    appContainer.style.display = 'none';
+                }
+                const bgPattern = document.querySelector('.bg-pattern');
+                if (bgPattern) {
+                    bgPattern.style.display = 'none';
+                }
+            }
+        }
+
+        // ==================== البيانات الأساسية ====================
+        let contracts = [];
+        let equipment = [];
+        let notifications = [];
+        let maintenanceRecords = [];
+        let nextId = 1;
+        let nextEqId = 1;
+        let nextMaintenanceId = 1;
+        let currentFilter = 'all';
+        let currentMaintenanceFilter = 'all';
+        let searchTerm = '';
+        let maintenanceSearchTerm = '';
+        let timerInterval2 = null;
+        let currentBanId = null;
+        let currentReturnId = null;
+        let currentMaintenanceId = null;
+        
+        const currency = 'دج';
+
+        // ==================== دالة حساب السعر بالساعة الكاملة ====================
+        function calculateHourlyPrice(equipmentId, quantity, startDateTime, endDateTime) {
+            const eq = equipment.find(e => e.id == equipmentId);
+            if (!eq) return { price: 0, hours: 0, fullHours: 0, pricePerHour: 0 };
+            
+            const start = new Date(startDateTime);
+            const end = new Date(endDateTime);
+            if (end < start) return { price: 0, hours: 0, fullHours: 0, pricePerHour: eq.pricePerHour };
+            
+            const diffMs = end - start;
+            const hours = diffMs / (1000 * 60 * 60);
+            
+            // حساب عدد الساعات الكاملة (يتم تقريب المدة لأعلى لأقرب ساعة كاملة)
+            // إذا كانت المدة دقيقة واحدة، تحتسب كساعة كاملة
+            const fullHours = Math.ceil(hours);
+            
+            // حساب السعر: عدد الساعات الكاملة × سعر الساعة × الكمية
+            const price = fullHours * eq.pricePerHour * quantity;
+            
+            return {
+                price: price,
+                hours: hours,
+                fullHours: fullHours,
+                pricePerHour: eq.pricePerHour
+            };
+        }
+
+        // ==================== تحميل وحفظ البيانات ====================
+        function loadData() {
+            const storedContracts = localStorage.getItem('rental_system_contracts_v21');
+            const storedEquipment = localStorage.getItem('rental_system_equipment_v21');
+            const storedNotifications = localStorage.getItem('rental_system_notifications_v21');
+            const storedMaintenance = localStorage.getItem('rental_system_maintenance_v21');
+            
+            if (storedContracts) { 
+                contracts = JSON.parse(storedContracts); 
+                if (contracts.length > 0) nextId = Math.max(...contracts.map(c => c.id), 0) + 1;
+            }
+            if (storedEquipment) { 
+                equipment = JSON.parse(storedEquipment); 
+                if (equipment.length > 0) nextEqId = Math.max(...equipment.map(e => e.id), 0) + 1;
+            }
+            if (storedNotifications) { notifications = JSON.parse(storedNotifications); }
+            if (storedMaintenance) { 
+                maintenanceRecords = JSON.parse(storedMaintenance); 
+                if (maintenanceRecords.length > 0) nextMaintenanceId = Math.max(...maintenanceRecords.map(m => m.id), 0) + 1;
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('rental_system_contracts_v21', JSON.stringify(contracts));
+            localStorage.setItem('rental_system_equipment_v21', JSON.stringify(equipment));
+            localStorage.setItem('rental_system_notifications_v21', JSON.stringify(notifications));
+            localStorage.setItem('rental_system_maintenance_v21', JSON.stringify(maintenanceRecords));
+        }
+
+        // تهيئة المعدات الافتراضية
+        function initEquipment() {
+            if (equipment.length === 0) {
+                equipment = [
+                    { id: nextEqId++, name: 'حفارة (Excavator)', quantity: 5, available: 5, rented: 0, pricePerHour: 200 },
+                    { id: nextEqId++, name: 'شاحنة (Truck)', quantity: 3, available: 3, rented: 0, pricePerHour: 150 },
+                    { id: nextEqId++, name: 'رافعة (Crane)', quantity: 2, available: 2, rented: 0, pricePerHour: 300 },
+                    { id: nextEqId++, name: 'مضخة خرسانة', quantity: 2, available: 2, rented: 0, pricePerHour: 250 },
+                    { id: nextEqId++, name: 'ضاغط هواء', quantity: 4, available: 4, rented: 0, pricePerHour: 100 }
+                ];
+                saveData();
+            }
+        }
+
+        // ==================== إدارة الإشعارات ====================
+        function addNotification(type, title, message) {
+            notifications.unshift({ id: Date.now(), type, title, message, date: new Date().toISOString(), read: false });
+            if (notifications.length > 100) notifications.pop();
+            saveData();
+            updateNotificationBadge();
+            renderNotifications();
+        }
+
+        function updateNotificationBadge() {
+            const unread = notifications.filter(n => !n.read).length;
+            const badge = document.getElementById('notificationBadge');
+            if (badge) badge.textContent = unread;
+        }
+
+        function renderNotifications() {
+            const container = document.getElementById('notificationsList');
+            if (!container) return;
+            if (notifications.length === 0) { container.innerHTML = '<div class="text-center" style="padding:40px;">لا توجد إشعارات</div>'; return; }
+            container.innerHTML = notifications.map(n => `
+                <div class="notification-item ${n.type}" onclick="markRead(${n.id})">
+                    <div class="notification-content"><h4>${n.title}</h4><p>${n.message}</p><small style="color:rgba(255,255,255,0.3); font-size:11px;">${new Date(n.date).toLocaleString('ar-EG')}</small></div>
+                    ${!n.read ? '<span class="badge" style="background:var(--cool-green); color:white;">جديد</span>' : ''}
+                </div>
+            `).join('');
+        }
+
+        function markRead(id) {
+            const n = notifications.find(n => n.id === id);
+            if (n) { n.read = true; saveData(); updateNotificationBadge(); renderNotifications(); }
+        }
+
+        // ==================== إدارة الصيانة (مختصرة لتوفير المساحة) ====================
+        function updateMaintenanceBadge() {
+            const pending = maintenanceRecords.filter(m => m.status === 'pending' || m.status === 'in-progress').length;
+            const badge = document.getElementById('maintenanceBadge');
+            if (badge) badge.textContent = pending;
+        }
+
+        function renderMaintenance() {
+            const tbody = document.getElementById('maintenanceTableBody');
+            if (!tbody) return;
+            
+            let filtered = [...maintenanceRecords];
+            if (maintenanceSearchTerm) {
+                const term = maintenanceSearchTerm.toLowerCase();
+                filtered = filtered.filter(m => 
+                    m.equipmentName.toLowerCase().includes(term) || 
+                    m.description.toLowerCase().includes(term) ||
+                    m.type.toLowerCase().includes(term)
+                );
+            }
+            if (currentMaintenanceFilter !== 'all') {
+                filtered = filtered.filter(m => m.status === currentMaintenanceFilter);
+            }
+            
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center">لا توجد سجلات صيانة</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = filtered.map(m => {
+                const statusLabels = {
+                    'pending': '<span class="badge badge-pending">قيد الانتظار</span>',
+                    'in-progress': '<span class="badge badge-in-progress">قيد التنفيذ</span>',
+                    'completed': '<span class="badge badge-completed">تم الإنجاز</span>'
+                };
+                const completedDate = m.completedDate ? new Date(m.completedDate).toLocaleDateString('ar-EG') : '-';
+                
+                return `<tr>
+                    <td><strong>${m.equipmentName}</strong></td>
+                    <td>${m.type}</td>
+                    <td>${m.description}</td>
+                    <td>${new Date(m.createdAt).toLocaleDateString('ar-EG')}</td>
+                    <td>${completedDate}</td>
+                    <td>${m.cost ? m.cost.toLocaleString() + ' ' + currency : '-'}</td>
+                    <td>${statusLabels[m.status] || '-'}</td>
+                    <td class="action-buttons">
+                        <button class="btn-small btn-edit" onclick="editMaintenance(${m.id})"><i class="fas fa-edit"></i></button>
+                        <button class="btn-small btn-delete" onclick="deleteMaintenance(${m.id})"><i class="fas fa-trash"></i></button>
+                        ${m.status !== 'completed' ? `<button class="btn-small btn-maintenance-complete" onclick="completeMaintenance(${m.id})"><i class="fas fa-check"></i> إنجاز</button>` : ''}
+                    </td>
+                </tr>`;
+            }).join('');
+            
+            updateMaintenanceStats();
+            updateMaintenanceBadge();
+        }
+
+        function updateMaintenanceStats() {
+            const pending = maintenanceRecords.filter(m => m.status === 'pending').length;
+            const inProgress = maintenanceRecords.filter(m => m.status === 'in-progress').length;
+            const completed = maintenanceRecords.filter(m => m.status === 'completed').length;
+            
+            document.getElementById('pendingCount').textContent = pending;
+            document.getElementById('inProgressCount').textContent = inProgress;
+            document.getElementById('completedCount').textContent = completed;
+            document.getElementById('totalMaintenanceCount').textContent = maintenanceRecords.length;
+        }
+
+        function addMaintenance(data) {
+            const eq = equipment.find(e => e.id == data.equipmentId);
+            if (!eq) { showToast('المعدات غير موجودة', 'error'); return false; }
+            
+            const newRecord = {
+                id: nextMaintenanceId++,
+                equipmentId: data.equipmentId,
+                equipmentName: eq.name,
+                type: data.type,
+                description: data.description,
+                status: data.status || 'pending',
+                completedDate: data.status === 'completed' ? data.completedDate || new Date().toISOString().split('T')[0] : null,
+                cost: data.cost || 0,
+                createdAt: new Date().toISOString()
+            };
+            
+            maintenanceRecords.push(newRecord);
+            saveData();
+            renderMaintenance();
+            updateMaintenanceStats();
+            updateMaintenanceBadge();
+            
+            addNotification('warning', 'صيانة جديدة', `تم تسجيل صيانة لـ ${eq.name} - ${data.type}`);
+            showToast('تم تسجيل الصيانة بنجاح');
+            return true;
+        }
+
+        function updateMaintenance(id, data) {
+            const index = maintenanceRecords.findIndex(m => m.id === id);
+            if (index === -1) return false;
+            
+            const oldRecord = maintenanceRecords[index];
+            maintenanceRecords[index] = {
+                ...oldRecord,
+                type: data.type || oldRecord.type,
+                description: data.description || oldRecord.description,
+                status: data.status || oldRecord.status,
+                completedDate: data.status === 'completed' ? data.completedDate || new Date().toISOString().split('T')[0] : (data.status !== 'completed' ? null : oldRecord.completedDate),
+                cost: data.cost !== undefined ? data.cost : oldRecord.cost
+            };
+            
+            saveData();
+            renderMaintenance();
+            updateMaintenanceStats();
+            updateMaintenanceBadge();
+            
+            if (data.status === 'completed' && oldRecord.status !== 'completed') {
+                addNotification('success', 'تم الإنجاز', `تم إنجاز صيانة ${oldRecord.equipmentName}`);
+            }
+            
+            showToast('تم تحديث الصيانة بنجاح');
+            return true;
+        }
+
+        function deleteMaintenance(id) {
+            if (confirm('هل أنت متأكد من حذف هذا السجل؟')) {
+                maintenanceRecords = maintenanceRecords.filter(m => m.id !== id);
+                saveData();
+                renderMaintenance();
+                updateMaintenanceStats();
+                updateMaintenanceBadge();
+                showToast('تم حذف السجل');
+            }
+        }
+
+        function completeMaintenance(id) {
+            const record = maintenanceRecords.find(m => m.id === id);
+            if (!record) return;
+            
+            updateMaintenance(id, {
+                status: 'completed',
+                completedDate: new Date().toISOString().split('T')[0]
+            });
+        }
+
+        function openAddMaintenance() {
+            document.getElementById('maintenanceForm').reset();
+            document.getElementById('maintenanceId').value = '';
+            document.getElementById('maintenanceModalTitle').textContent = 'تسجيل صيانة جديدة';
+            document.getElementById('maintenanceStatus').value = 'pending';
+            populateMaintenanceEquipmentSelect();
+            document.getElementById('maintenanceModal').style.display = 'block';
+        }
+
+        function editMaintenance(id) {
+            const record = maintenanceRecords.find(m => m.id === id);
+            if (!record) return;
+            
+            document.getElementById('maintenanceId').value = record.id;
+            document.getElementById('maintenanceModalTitle').textContent = 'تعديل سجل الصيانة';
+            document.getElementById('maintenanceEquipmentId').value = record.equipmentId;
+            document.getElementById('maintenanceType').value = record.type;
+            document.getElementById('maintenanceDescription').value = record.description;
+            document.getElementById('maintenanceStatus').value = record.status;
+            document.getElementById('maintenanceCompletedDate').value = record.completedDate || '';
+            document.getElementById('maintenanceCost').value = record.cost || 0;
+            populateMaintenanceEquipmentSelect();
+            document.getElementById('maintenanceModal').style.display = 'block';
+        }
+
+        function populateMaintenanceEquipmentSelect() {
+            const select = document.getElementById('maintenanceEquipmentId');
+            if (!select) return;
+            select.innerHTML = '<option value="">اختر المعدات</option>' + 
+                equipment.map(eq => `<option value="${eq.id}">${eq.name}</option>`).join('');
+        }
+
+        // ==================== عرض العقود ====================
+        function getEquipmentName(id) { const eq = equipment.find(e => e.id == id); return eq ? eq.name : 'غير معروف'; }
+
+        function renderContracts() {
+            const tbody = document.getElementById('contractsTableBody');
+            if (!tbody) return;
+            
+            let filtered = [...contracts];
+            if (searchTerm) {
+                const term = searchTerm.toLowerCase();
+                filtered = filtered.filter(c => c.clientName.toLowerCase().includes(term) || c.clientPhone.includes(term));
+            }
+            if (currentFilter === 'active') filtered = filtered.filter(c => c.status === 'active' && !c.actualEndTime);
+            else if (currentFilter === 'returned') filtered = filtered.filter(c => c.actualEndTime !== null);
+            else if (currentFilter === 'banned') filtered = filtered.filter(c => c.status === 'banned');
+            
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" class="text-center">لا توجد عقود</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = filtered.map(c => {
+                const eq = equipment.find(e => e.id == c.equipmentId);
+                const isActive = c.status === 'active' && !c.actualEndTime;
+                let durationHtml = '';
+                let priceDisplay = 0;
+                let fullHoursDisplay = 0;
+                
+                if (isActive) {
+                    const pricing = calculateHourlyPrice(c.equipmentId, c.quantity, c.startTime, new Date());
+                    durationHtml = `<span class="duration-timer">${pricing.fullHours} ساعة</span>`;
+                    priceDisplay = Math.floor(pricing.price);
+                    fullHoursDisplay = pricing.fullHours;
+                } else if (c.actualEndTime) {
+                    const pricing = calculateHourlyPrice(c.equipmentId, c.quantity, c.startTime, c.actualEndTime);
+                    durationHtml = `${pricing.fullHours} ساعة`;
+                    priceDisplay = Math.floor(c.finalPrice || pricing.price);
+                    fullHoursDisplay = pricing.fullHours;
+                } else { durationHtml = '-'; priceDisplay = 0; fullHoursDisplay = 0; }
+                
+                return `<tr class="${c.status === 'banned' ? 'row-banned' : (isActive ? 'row-active-rental' : '')}">
+                    <td><strong>${c.clientName}</strong> ${c.status === 'banned' ? '<span class="badge badge-banned">محظور</span>' : ''}</td>
+                    <td dir="ltr">${c.clientPhone}</td>
+                    <td>${eq?.name || ''}</td>
+                    <td>${c.quantity}</td>
+                    <td><strong style="color:var(--cool-green);">${c.pricePerHour.toLocaleString()} ${currency}</strong></td>
+                    <td>${durationHtml}</td>
+                    <td class="price-highlight">${priceDisplay.toLocaleString()} ${currency}</td>
+                    <td>${c.actualEndTime ? '<span class="badge badge-returned">مرجعة</span>' : '<span class="badge badge-renting">قيد الكراء</span>'}</td>
+                    <td class="action-buttons">
+                        ${!c.actualEndTime && c.status !== 'banned' ? `<button class="btn-small btn-return" onclick="showReturnModal(${c.id})"><i class="fas fa-undo-alt"></i> إرجاع</button>` : ''}
+                        ${c.status !== 'banned' && !c.actualEndTime ? `<button class="btn-small btn-ban" onclick="showBanConfirm(${c.id})"><i class="fas fa-ban"></i> حظر</button>` : ''}
+                        <button class="btn-small btn-print" onclick="printContract(${c.id})"><i class="fas fa-print"></i> طباعة</button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        // ==================== عرض المعدات ====================
+        function renderEquipment() {
+            const tbody = document.getElementById('equipmentTableBody');
+            if (!tbody) return;
+            if (equipment.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center">لا توجد معدات</td></tr>';
+                return;
+            }
+            tbody.innerHTML = equipment.map(e => `
+                <tr>
+                    <td><strong>${e.name}</strong></td>
+                    <td>${e.quantity}</td>
+                    <td>${e.available}</td>
+                    <td>${e.rented}</td>
+                    <td><strong style="color:var(--cool-green);">${e.pricePerHour.toLocaleString()} ${currency}</strong></td>
+                    <td>
+                        <button class="btn-small btn-edit" onclick="editEquipment(${e.id})"><i class="fas fa-edit"></i></button>
+                        <button class="btn-small btn-delete" onclick="deleteEquipment(${e.id})"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // ==================== إضافة عقد جديد ====================
+        function addContract(contractData) {
+            const bannedClient = contracts.find(c => c.status === 'banned' && c.clientName === contractData.clientName && c.clientPhone === contractData.clientPhone);
+            if (bannedClient) {
+                showToast(`الزبون ${contractData.clientName} محظور`, 'error');
+                return false;
+            }
+            
+            const eq = equipment.find(e => e.id == contractData.equipmentId);
+            if (!eq) { showToast('المعدات غير موجودة', 'error'); return false; }
+            if (contractData.quantity > eq.available) {
+                showToast(`الكمية غير متوفرة. المتوفر: ${eq.available}`, 'error');
+                return false;
+            }
+            
+            const pricing = calculateHourlyPrice(contractData.equipmentId, contractData.quantity, contractData.startTime, contractData.endTime);
+            const remainingAmount = Math.max(0, pricing.price - (contractData.prepaidAmount || 0));
+            
+            const newContract = {
+                id: nextId++,
+                clientName: contractData.clientName,
+                clientPhone: contractData.clientPhone,
+                equipmentId: contractData.equipmentId,
+                quantity: contractData.quantity,
+                pricePerHour: eq.pricePerHour,
+                startTime: contractData.startTime,
+                expectedEndTime: contractData.endTime,
+                prepaidAmount: contractData.prepaidAmount || 0,
+                currentPrice: pricing.price,
+                remainingAmount: remainingAmount,
+                totalHours: pricing.fullHours,
+                actualEndTime: null,
+                finalPrice: null,
+                status: 'active',
+                createdAt: new Date().toISOString()
+            };
+            
+            contracts.push(newContract);
+            eq.rented += contractData.quantity;
+            eq.available -= contractData.quantity;
+            
+            saveData();
+            addNotification('success', 'عقد جديد', `تم إنشاء عقد للزبون ${contractData.clientName} - ${eq.name} (سعر الساعة: ${eq.pricePerHour} دج)`);
+            renderContracts();
+            renderEquipment();
+            updateDashboard();
+            return true;
+        }
+
+        // ==================== إرجاع المعدة ====================
+        function returnEquipment(contractId) {
+            const contract = contracts.find(c => c.id === contractId);
+            if (!contract || contract.actualEndTime) return;
+            
+            const eq = equipment.find(e => e.id == contract.equipmentId);
+            const endTime = new Date().toISOString();
+            const pricing = calculateHourlyPrice(contract.equipmentId, contract.quantity, contract.startTime, endTime);
+            const remainingToPay = Math.max(0, pricing.price - (contract.prepaidAmount || 0));
+            
+            contract.actualEndTime = endTime;
+            contract.finalPrice = pricing.price;
+            contract.currentPrice = pricing.price;
+            contract.remainingAmount = remainingToPay;
+            contract.totalHours = pricing.fullHours;
+            
+            if (eq) {
+                eq.rented -= contract.quantity;
+                eq.available += contract.quantity;
+            }
+            
+            saveData();
+            addNotification('success', 'إرجاع معدات', `تم إرجاع ${eq?.name} للزبون ${contract.clientName}`);
+            renderContracts();
+            renderEquipment();
+            updateDashboard();
+            showToast('تم تسجيل الإرجاع بنجاح');
+        }
+
+        // ==================== حظر الزبون ====================
+        function banClient(contractId) {
+            const contract = contracts.find(c => c.id === contractId);
+            if (!contract) return;
+            contract.status = 'banned';
+            saveData();
+            addNotification('danger', 'حظر زبون', `تم حظر الزبون ${contract.clientName}`);
+            renderContracts();
+            updateDashboard();
+            showToast(`تم حظر الزبون ${contract.clientName}`, 'warning');
+        }
+
+        // ==================== حذف معدة ====================
+        function deleteEquipment(id) {
+            const eq = equipment.find(e => e.id === id);
+            if (!eq) return;
+            const isRented = contracts.some(c => c.equipmentId == id && !c.actualEndTime);
+            if (isRented) { showToast('المعدات مستأجرة حالياً', 'error'); return; }
+            if (confirm(`هل أنت متأكد من حذف "${eq.name}"؟`)) {
+                equipment = equipment.filter(e => e.id !== id);
+                saveData();
+                renderEquipment();
+                populateMaintenanceEquipmentSelect();
+                showToast('تم حذف المعدات');
+            }
+        }
+
+        // ==================== تحديث لوحة التحكم ====================
+        function updateDashboard() {
+            document.getElementById('totalClients').textContent = contracts.length;
+            document.getElementById('bannedClients').textContent = contracts.filter(c => c.status === 'banned').length;
+            const activeRentals = contracts.filter(c => c.status === 'active' && !c.actualEndTime).length;
+            document.getElementById('activeRentals').textContent = activeRentals;
+            
+            let totalHours = 0;
+            contracts.forEach(c => {
+                const end = c.actualEndTime ? new Date(c.actualEndTime) : new Date();
+                const start = new Date(c.startTime);
+                const hours = (end - start) / (1000 * 60 * 60);
+                totalHours += Math.ceil(hours);
+            });
+            document.getElementById('totalHours').textContent = Math.floor(totalHours);
+            
+            const totalRevenue = contracts.reduce((sum, c) => sum + (c.finalPrice || c.currentPrice || 0), 0);
+            document.getElementById('totalRevenue').textContent = Math.floor(totalRevenue).toLocaleString() + ' ' + currency;
+            
+            const totalPrepaid = contracts.reduce((sum, c) => sum + (c.prepaidAmount || 0), 0);
+            document.getElementById('totalPrepaid').textContent = Math.floor(totalPrepaid).toLocaleString() + ' ' + currency;
+        }
+
+        // ==================== نافذة إرجاع المعدة ====================
+        function showReturnModal(contractId) {
+            currentReturnId = contractId;
+            const contract = contracts.find(c => c.id === contractId);
+            if (!contract) return;
+            
+            const eq = equipment.find(e => e.id == contract.equipmentId);
+            const pricing = calculateHourlyPrice(contract.equipmentId, contract.quantity, contract.startTime, new Date());
+            const remaining = Math.max(0, pricing.price - (contract.prepaidAmount || 0));
+            
+            document.getElementById('returnInfo').innerHTML = `الزبون: <strong>${contract.clientName}</strong><br>المعدات: <strong>${eq?.name}</strong> (${contract.quantity} قطعة)`;
+            document.getElementById('durationElapsed').innerHTML = `<strong class="duration-timer">${pricing.fullHours} ساعة (${Math.floor(pricing.hours)} ساعة فعلية)</strong>`;
+            document.getElementById('hourlyRateDisplay').innerHTML = `<strong style="color:var(--cool-green);">${eq?.pricePerHour.toLocaleString()} ${currency}</strong>`;
+            document.getElementById('amountDue').innerHTML = `<strong class="price-highlight">${Math.floor(pricing.price).toLocaleString()} ${currency}</strong>`;
+            document.getElementById('prepaidPaid').innerHTML = `<strong>${(contract.prepaidAmount || 0).toLocaleString()} ${currency}</strong>`;
+            document.getElementById('remainingToPay').innerHTML = `<strong class="price-highlight">${Math.floor(remaining).toLocaleString()} ${currency}</strong>`;
+            document.getElementById('returnModal').style.display = 'block';
+        }
+
+        // ==================== نافذة حظر الزبون ====================
+        function showBanConfirm(contractId) {
+            currentBanId = contractId;
+            document.getElementById('banConfirmModal').style.display = 'block';
+        }
+
+        // ==================== طباعة العقد ====================
+        function printContract(id) {
+            const contract = contracts.find(c => c.id === id);
+            if (!contract) return;
+            const eq = equipment.find(e => e.id == contract.equipmentId);
+            const isActive = !contract.actualEndTime;
+            const pricing = isActive ? calculateHourlyPrice(contract.equipmentId, contract.quantity, contract.startTime, new Date()) : calculateHourlyPrice(contract.equipmentId, contract.quantity, contract.startTime, contract.actualEndTime);
+            const price = Math.floor(isActive ? pricing.price : contract.finalPrice);
+            const remaining = Math.max(0, price - (contract.prepaidAmount || 0));
+            
+            const appName = localStorage.getItem('app_name') || 'كراء العتاد';
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html dir="rtl">
+                <head><title>${appName} - عقد كراء</title>
+                <style>
+                    body { font-family: 'Segoe UI', sans-serif; padding: 40px; background: #0a0a0a; color: #e0e0e0; }
+                    h1 { color: #00b894; text-align: center; }
+                    hr { margin: 20px 0; border-color: #2d2d44; }
+                    .info { margin: 15px 0; }
+                    .signature { margin-top: 50px; display: flex; justify-content: space-between; }
+                    .price { color: #00b894; font-weight: bold; }
+                    .highlight-price { color: #00b894; font-weight: bold; }
+                </style>
+                </head>
+                <body>
+                    <h1>${appName} - عقد كراء معدات</h1>
+                    <hr>
+                    <div class="info"><strong>الزبون:</strong> ${contract.clientName}</div>
+                    <div class="info"><strong>رقم الهاتف:</strong> ${contract.clientPhone}</div>
+                    <div class="info"><strong>المعدات:</strong> ${eq?.name} (${contract.quantity} قطعة)</div>
+                    <div class="info"><strong>سعر الساعة:</strong> <span class="highlight-price">${contract.pricePerHour.toLocaleString()} دج</span></div>
+                    <div class="info"><strong>المدة الفعلية:</strong> ${Math.floor(pricing.hours)} ساعة</div>
+                    <div class="info"><strong>المدة المحتسبة (ساعات كاملة):</strong> ${pricing.fullHours} ساعة</div>
+                    <div class="info"><strong>الدفع المسبق:</strong> ${(contract.prepaidAmount || 0).toLocaleString()} دج</div>
+                    <div class="info"><strong>تاريخ ووقت الخروج:</strong> ${new Date(contract.startTime).toLocaleString('ar-EG')}</div>
+                    <div class="info"><strong>تاريخ الإرجاع المتوقع:</strong> ${new Date(contract.expectedEndTime).toLocaleString('ar-EG')}</div>
+                    <div class="info"><strong>المبلغ المستحق:</strong> <span class="price">${price.toLocaleString()} دج</span></div>
+                    <div class="info"><strong>المبلغ المتبقي:</strong> <span class="price">${remaining.toLocaleString()} دج</span></div>
+                    <div class="info"><strong>تاريخ الإرجاع الفعلي:</strong> ${contract.actualEndTime ? new Date(contract.actualEndTime).toLocaleString('ar-EG') : 'لم يرجع بعد'}</div>
+                    <hr>
+                    <div class="signature"><div>توقيع المستأجر: _______________</div><div>توقيع المؤجر: _______________</div></div>
+                </body>
+                </html>
+            `);
+            printWindow.print();
+            printWindow.close();
+        }
+
+        // ==================== تصدير Excel ====================
+        function exportToExcel() {
+            const data = contracts.map(c => {
+                const pricing = c.actualEndTime ? calculateHourlyPrice(c.equipmentId, c.quantity, c.startTime, c.actualEndTime) : calculateHourlyPrice(c.equipmentId, c.quantity, c.startTime, new Date());
+                return {
+                    'الزبون': c.clientName,
+                    'الهاتف': c.clientPhone,
+                    'المعدات': getEquipmentName(c.equipmentId),
+                    'الكمية': c.quantity,
+                    'سعر الساعة (دج)': c.pricePerHour,
+                    'المدة الفعلية (ساعات)': Math.floor(pricing.hours),
+                    'المدة المحتسبة (ساعات كاملة)': pricing.fullHours,
+                    'المبلغ الإجمالي (دج)': Math.floor(c.finalPrice || c.currentPrice || pricing.price),
+                    'المتبقي (دج)': Math.floor((c.finalPrice || c.currentPrice || pricing.price) - (c.prepaidAmount || 0)),
+                    'الحالة': c.actualEndTime ? 'مرجعة' : (c.status === 'banned' ? 'محظور' : 'نشط')
+                };
+            });
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'عقود الكراء');
+            XLSX.writeFile(wb, `عقود_الكراء_${new Date().toISOString().split('T')[0]}.xlsx`);
+            showToast('تم تصدير البيانات بنجاح');
+        }
+
+        // ==================== عرض الإشعارات ====================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // ==================== تحديث التاريخ والوقت ====================
+        function updateDateTime() {
+            const now = new Date();
+            document.getElementById('currentDate').innerHTML = `<i class="fas fa-calendar"></i> ${now.toLocaleDateString('en-GB')}`;
+            document.getElementById('currentTime').innerHTML = `<i class="fas fa-clock"></i> ${now.toLocaleTimeString('en-GB')}`;
+            document.getElementById('currentDay').innerHTML = `<i class="fas fa-calendar-week"></i> ${now.toLocaleDateString('en-GB', { weekday: 'long' })}`;
+        }
+
+        // ==================== حساب السعر تلقائياً ====================
+        function updateCalculatedPrice() {
+            const eqId = parseInt(document.getElementById('equipmentId').value);
+            const qty = parseInt(document.getElementById('quantity').value) || 1;
+            const startTime = document.getElementById('startTime').value;
+            const endTime = document.getElementById('endTime').value;
+            const prepaid = parseFloat(document.getElementById('prepaidAmount').value) || 0;
+            
+            if (!eqId || !startTime || !endTime) {
+                document.getElementById('durationDisplay').value = '';
+                document.getElementById('hourlyPriceDisplay').value = '';
+                document.getElementById('breakdownDuration').textContent = '-';
+                document.getElementById('breakdownHourlyPrice').textContent = '-';
+                document.getElementById('breakdownPrice').textContent = '-';
+                document.getElementById('remainingAfterPrepaid').value = '';
+                return;
+            }
+            
+            const eq = equipment.find(e => e.id === eqId);
+            if (!eq) return;
+            
+            const start = new Date(startTime);
+            const end = new Date(endTime);
+            
+            if (end < start) {
+                document.getElementById('durationDisplay').value = 'تاريخ الإرجاع قبل تاريخ الخروج';
+                return;
+            }
+            
+            // عرض سعر الساعة
+            document.getElementById('hourlyPriceDisplay').value = eq.pricePerHour.toLocaleString() + ' ' + currency;
+            
+            const pricing = calculateHourlyPrice(eqId, qty, startTime, endTime);
+            
+            document.getElementById('durationDisplay').value = `${pricing.fullHours} ساعة (${Math.floor(pricing.hours)} ساعة فعلية)`;
+            document.getElementById('breakdownDuration').textContent = `${pricing.fullHours} ساعة (${Math.floor(pricing.hours)} ساعة فعلية)`;
+            document.getElementById('breakdownHourlyPrice').textContent = eq.pricePerHour.toLocaleString() + ' ' + currency;
+            document.getElementById('breakdownPrice').textContent = Math.floor(pricing.price).toLocaleString() + ' ' + currency;
+            
+            const remaining = Math.max(0, pricing.price - prepaid);
+            document.getElementById('remainingAfterPrepaid').value = Math.floor(remaining).toLocaleString() + ' ' + currency;
+        }
+
+        // ==================== تحديث العقود النشطة ====================
+        function updateActiveRentals() {
+            let updated = false;
+            const now = new Date();
+            
+            contracts.forEach(contract => {
+                if (contract.status === 'active' && !contract.actualEndTime) {
+                    const pricing = calculateHourlyPrice(contract.equipmentId, contract.quantity, contract.startTime, now);
+                    const newRemaining = Math.max(0, pricing.price - (contract.prepaidAmount || 0));
+                    
+                    if (Math.abs((contract.currentPrice || 0) - pricing.price) > 0.01) {
+                        contract.currentPrice = pricing.price;
+                        contract.remainingAmount = newRemaining;
+                        contract.totalHours = pricing.fullHours;
+                        updated = true;
+                    }
+                    
+                    const hoursPassed = Math.floor(pricing.hours);
+                    const eq = equipment.find(e => e.id == contract.equipmentId);
+                    
+                    if (hoursPassed > 0 && (!contract.lastNotifiedHour || hoursPassed > contract.lastNotifiedHour)) {
+                        contract.lastNotifiedHour = hoursPassed;
+                        addNotification('warning', '⏰ تحديث السعر', 
+                            `الزبون: ${contract.clientName}\nالمعدات: ${eq?.name}\nسعر الساعة: ${eq?.pricePerHour} دج\nالمدة الفعلية: ${hoursPassed} ساعة\nالمدة المحتسبة: ${pricing.fullHours} ساعة\nالمبلغ: ${Math.floor(pricing.price).toLocaleString()} دج`);
+                    }
+                }
+            });
+            
+            if (updated) { saveData(); renderContracts(); updateDashboard(); }
+        }
+
+        // ==================== تعبئة قائمة المعدات ====================
+        function populateEquipmentSelect() {
+            const select = document.getElementById('equipmentId');
+            if (!select) return;
+            select.innerHTML = '<option value="">اختر المعدات</option>' + 
+                equipment.map(eq => `<option value="${eq.id}">${eq.name} - ${eq.pricePerHour}دج/ساعة (متوفر: ${eq.available})</option>`).join('');
+        }
+
+        // ==================== دوال لتعديل المعدات ====================
+        function editEquipment(id) {
+            const eq = equipment.find(e => e.id === id);
+            if (!eq) return;
+            const newName = prompt('اسم المعدات الجديد:', eq.name);
+            if (newName) eq.name = newName;
+            const newPrice = parseFloat(prompt('سعر الساعة الجديد (دج):', eq.pricePerHour));
+            if (!isNaN(newPrice)) eq.pricePerHour = newPrice;
+            saveData();
+            renderEquipment();
+            populateEquipmentSelect();
+            populateMaintenanceEquipmentSelect();
+            showToast('تم تحديث المعدات');
+        }
+
+        // ==================== تغيير اسم البرنامج ====================
+        function initAppName() {
+            const savedName = localStorage.getItem('app_name');
+            if (savedName) {
+                document.getElementById('appName').textContent = savedName;
+                document.title = savedName;
+            }
+        }
+
+        function changeAppName() {
+            const newName = document.getElementById('newAppName').value.trim();
+            if (newName) {
+                localStorage.setItem('app_name', newName);
+                document.getElementById('appName').textContent = newName;
+                document.title = newName;
+                document.getElementById('changeNameModal').style.display = 'none';
+                showToast('تم تغيير اسم البرنامج بنجاح');
+                document.getElementById('newAppName').value = '';
+            } else {
+                showToast('الرجاء إدخال اسم صحيح', 'error');
+            }
+        }
+
+        // ==================== دعم العمل دون اتصال ====================
+        function updateOnlineStatus() {
+            const statusDiv = document.getElementById('onlineStatus');
+            const isOnline = navigator.onLine;
+            if (isOnline) {
+                statusDiv.className = 'status-badge status-online';
+                statusDiv.innerHTML = '<i class="fas fa-wifi"></i> <span>Online</span>';
+            } else {
+                statusDiv.className = 'status-badge status-offline';
+                statusDiv.innerHTML = '<i class="fas fa-wifi-slash"></i> <span>Offline</span>';
+            }
+        }
+
+        window.addEventListener('online', updateOnlineStatus);
+        window.addEventListener('offline', updateOnlineStatus);
+
+        // ==================== تهيئة الأحداث ====================
+        function initEventListeners() {
+            // تغيير اسم البرنامج
+            document.getElementById('changeAppNameBtn').onclick = () => {
+                document.getElementById('newAppName').value = '';
+                document.getElementById('changeNameModal').style.display = 'block';
+            };
+            document.getElementById('confirmNameBtn').onclick = changeAppName;
+            document.getElementById('cancelNameBtn').onclick = () => {
+                document.getElementById('changeNameModal').style.display = 'none';
+            };
+            document.querySelector('.close-name').onclick = () => {
+                document.getElementById('changeNameModal').style.display = 'none';
+            };
+            
+            // التنقل بين الصفحات
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    const page = item.dataset.page;
+                    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+                    item.classList.add('active');
+                    document.getElementById(page).classList.add('active');
+                    if (page === 'notifications') renderNotifications();
+                    if (page === 'maintenance') {
+                        renderMaintenance();
+                        updateMaintenanceStats();
+                    }
+                });
+            });
+            
+            // زر إضافة عقد جديد
+            document.getElementById('addContractBtn').onclick = function() {
+                document.getElementById('contractForm').reset();
+                document.getElementById('contractId').value = '';
+                document.getElementById('modalTitle').textContent = 'عقد كراء جديد';
+                
+                const now = new Date();
+                now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+                const datetimeValue = now.toISOString().slice(0, 16);
+                document.getElementById('startTime').value = datetimeValue;
+                
+                const tomorrow = new Date(now);
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                tomorrow.setMinutes(tomorrow.getMinutes() - tomorrow.getTimezoneOffset());
+                document.getElementById('endTime').value = tomorrow.toISOString().slice(0, 16);
+                
+                document.getElementById('durationDisplay').value = '';
+                document.getElementById('hourlyPriceDisplay').value = '';
+                document.getElementById('breakdownDuration').textContent = '-';
+                document.getElementById('breakdownHourlyPrice').textContent = '-';
+                document.getElementById('breakdownPrice').textContent = '-';
+                document.getElementById('prepaidAmount').value = '0';
+                document.getElementById('remainingAfterPrepaid').value = '';
+                
+                populateEquipmentSelect();
+                document.getElementById('contractModal').style.display = 'block';
+            };
+            
+            // إضافة معدة
+            document.getElementById('addEquipmentBtn').onclick = () => {
+                const name = prompt('اسم المعدات:');
+                if (!name) return;
+                const quantity = parseInt(prompt('الكمية الإجمالية:'));
+                if (isNaN(quantity)) return;
+                const price = parseFloat(prompt('سعر الساعة (دج):'));
+                if (isNaN(price)) return;
+                equipment.push({ id: nextEqId++, name, quantity, available: quantity, rented: 0, pricePerHour: price });
+                saveData();
+                renderEquipment();
+                populateEquipmentSelect();
+                populateMaintenanceEquipmentSelect();
+                showToast('تم إضافة المعدات بنجاح');
+            };
+            
+            // البحث في العقود
+            document.getElementById('searchInput').oninput = (e) => { searchTerm = e.target.value; renderContracts(); };
+            
+            // فلاتر العقود
+            document.querySelectorAll('#clients .filter-btn').forEach(btn => {
+                btn.onclick = () => {
+                    document.querySelectorAll('#clients .filter-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentFilter = btn.dataset.filter;
+                    renderContracts();
+                };
+            });
+            
+            // البحث في الصيانة
+            document.getElementById('maintenanceSearch').oninput = (e) => { 
+                maintenanceSearchTerm = e.target.value; 
+                renderMaintenance(); 
+            };
+            
+            // فلاتر الصيانة
+            document.querySelectorAll('#maintenance .filter-btn').forEach(btn => {
+                btn.onclick = () => {
+                    document.querySelectorAll('#maintenance .filter-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentMaintenanceFilter = btn.dataset.filter;
+                    renderMaintenance();
+                };
+            });
+            
+            // نموذج العقد
+            document.getElementById('contractForm').onsubmit = (e) => {
+                e.preventDefault();
+                
+                const clientName = document.getElementById('clientName').value.trim();
+                const clientPhone = document.getElementById('clientPhone').value.trim();
+                const equipmentId = parseInt(document.getElementById('equipmentId').value);
+                const quantity = parseInt(document.getElementById('quantity').value);
+                const startTime = document.getElementById('startTime').value;
+                const endTime = document.getElementById('endTime').value;
+                const prepaidAmount = parseFloat(document.getElementById('prepaidAmount').value) || 0;
+                
+                if (!clientName) { showToast('يرجى إدخال اسم الزبون', 'error'); return; }
+                if (!clientPhone) { showToast('يرجى إدخال رقم الهاتف', 'error'); return; }
+                if (!equipmentId) { showToast('يرجى اختيار المعدات', 'error'); return; }
+                if (!startTime) { showToast('يرجى تحديد تاريخ ووقت الخروج', 'error'); return; }
+                if (!endTime) { showToast('يرجى تحديد تاريخ الإرجاع المتوقع', 'error'); return; }
+                if (quantity < 1) { showToast('الكمية يجب أن تكون 1 على الأقل', 'error'); return; }
+                
+                if (new Date(endTime) <= new Date(startTime)) {
+                    showToast('تاريخ الإرجاع يجب أن يكون بعد تاريخ الخروج', 'error');
+                    return;
+                }
+                
+                const contractData = { clientName, clientPhone, equipmentId, quantity, startTime, endTime, prepaidAmount };
+                
+                if (addContract(contractData)) {
+                    document.getElementById('contractModal').style.display = 'none';
+                    renderContracts();
+                    updateDashboard();
+                }
+            };
+            
+            // نموذج الصيانة
+            document.getElementById('maintenanceForm').onsubmit = (e) => {
+                e.preventDefault();
+                
+                const id = document.getElementById('maintenanceId').value;
+                const equipmentId = parseInt(document.getElementById('maintenanceEquipmentId').value);
+                const type = document.getElementById('maintenanceType').value;
+                const description = document.getElementById('maintenanceDescription').value.trim();
+                const status = document.getElementById('maintenanceStatus').value;
+                const completedDate = document.getElementById('maintenanceCompletedDate').value;
+                const cost = parseFloat(document.getElementById('maintenanceCost').value) || 0;
+                
+                if (!equipmentId) { showToast('يرجى اختيار المعدات', 'error'); return; }
+                if (!description) { showToast('يرجى إدخال وصف الصيانة', 'error'); return; }
+                
+                if (status === 'completed' && !completedDate) {
+                    showToast('يرجى تحديد تاريخ الإنجاز', 'error');
+                    return;
+                }
+                
+                const data = { equipmentId, type, description, status, completedDate, cost };
+                
+                let success;
+                if (id) {
+                    success = updateMaintenance(parseInt(id), data);
+                } else {
+                    success = addMaintenance(data);
+                }
+                
+                if (success) {
+                    document.getElementById('maintenanceModal').style.display = 'none';
+                    renderMaintenance();
+                    updateMaintenanceStats();
+                }
+            };
+            
+            // أزرار الصيانة
+            document.getElementById('addMaintenanceBtn').onclick = openAddMaintenance;
+            
+            // إغلاق المودالات
+            document.querySelectorAll('.close, .close-return, .close-ban, .close-maintenance, #cancelModalBtn, #cancelReturnBtn, #cancelBanBtn, #cancelMaintenanceBtn').forEach(btn => {
+                btn.onclick = () => {
+                    document.getElementById('contractModal').style.display = 'none';
+                    document.getElementById('returnModal').style.display = 'none';
+                    document.getElementById('banConfirmModal').style.display = 'none';
+                    document.getElementById('maintenanceModal').style.display = 'none';
+                };
+            });
+            
+            // تأكيد الإرجاع
+            document.getElementById('confirmReturnBtn').onclick = () => {
+                if (currentReturnId) returnEquipment(currentReturnId);
+                document.getElementById('returnModal').style.display = 'none';
+                currentReturnId = null;
+            };
+            
+            // تأكيد الحظر
+            document.getElementById('confirmBanBtn').onclick = () => {
+                if (currentBanId) banClient(currentBanId);
+                document.getElementById('banConfirmModal').style.display = 'none';
+                currentBanId = null;
+            };
+            
+            // تصدير وطباعة
+            document.getElementById('exportExcelBtn').onclick = exportToExcel;
+            document.getElementById('printBtn').onclick = () => window.print();
+            
+            // الوضع الداكن
+            document.getElementById('themeToggle').onclick = () => {
+                const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                if (isDark) {
+                    document.documentElement.removeAttribute('data-theme');
+                    document.getElementById('themeToggle').innerHTML = '<i class="fas fa-moon"></i>';
+                } else {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                    document.getElementById('themeToggle').innerHTML = '<i class="fas fa-sun"></i>';
+                }
+                localStorage.setItem('theme', isDark ? 'light' : 'dark');
+            };
+            
+            // حساب السعر تلقائياً
+            document.getElementById('equipmentId').onchange = updateCalculatedPrice;
+            document.getElementById('quantity').oninput = updateCalculatedPrice;
+            document.getElementById('startTime').onchange = updateCalculatedPrice;
+            document.getElementById('endTime').onchange = updateCalculatedPrice;
+            document.getElementById('prepaidAmount').oninput = updateCalculatedPrice;
+            
+            // إغلاق المودال عند النقر خارج المحتوى
+            window.onclick = (e) => { 
+                if (e.target.classList.contains('modal')) {
+                    e.target.style.display = 'none';
+                }
+            };
+        }
+
+        // ==================== بدء التطبيق ====================
+        function init() {
+            loadData();
+            initEquipment();
+            initEventListeners();
+            initAppName();
+            updateDateTime();
+            setInterval(updateDateTime, 1000);
+            
+            // بدء المؤقت (15 ساعة)
+            startTimer();
+            
+            if (timerInterval2) clearInterval(timerInterval2);
+            timerInterval2 = setInterval(updateActiveRentals, 60000);
+            updateOnlineStatus();
+            updateDashboard();
+            renderContracts();
+            renderEquipment();
+            populateEquipmentSelect();
+            populateMaintenanceEquipmentSelect();
+            renderMaintenance();
+            updateMaintenanceStats();
+            updateMaintenanceBadge();
+            updateNotificationBadge();
+            renderNotifications();
+            
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                document.getElementById('themeToggle').innerHTML = '<i class="fas fa-sun"></i>';
+            }
+        }
+        
+        // دوال عامة
+        window.showReturnModal = showReturnModal;
+        window.showBanConfirm = showBanConfirm;
+        window.printContract = printContract;
+        window.markRead = markRead;
+        window.editEquipment = editEquipment;
+        window.deleteEquipment = deleteEquipment;
+        
+        init();
+    </script>
+</body>
+</html>
